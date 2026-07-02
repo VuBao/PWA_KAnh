@@ -7,20 +7,22 @@ function isStopStatus(status: string): boolean {
 }
 
 function App() {
-  const { jobs, loading, error, refetch } = useJobs();
+  const { jobs: allJobs, loading, error, refetch } = useJobs();
+
+  // Stop jobs are hidden from the dashboard entirely — never counted, never
+  // shown (even collapsed), never searchable. Everything below only ever
+  // sees open listings.
+  const jobs = useMemo(() => allJobs.filter((job) => !isStopStatus(job.status)), [allJobs]);
+
   const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedBusinessTypes, setSelectedBusinessTypes] = useState<Set<string>>(new Set());
+  const [selectedBusinessType, setSelectedBusinessType] = useState("");
 
   // Province options are derived from the actual data (not hardcoded) and
   // sorted by how many jobs are in each one — the busiest / easiest-to-find
   // provinces show up first in the dropdown instead of alphabetical order.
-  // Closed ("Stop") jobs are excluded: they're not searchable, so their
-  // locations shouldn't inflate the counts or appear as findable options.
   const locationOptions = useMemo(() => {
     const counts = new Map<string, number>();
-    jobs
-      .filter((job) => !isStopStatus(job.status))
-      .forEach((job) => job.locations.forEach((loc) => counts.set(loc, (counts.get(loc) ?? 0) + 1)));
+    jobs.forEach((job) => job.locations.forEach((loc) => counts.set(loc, (counts.get(loc) ?? 0) + 1)));
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"))
       .map(([loc, count]) => ({ loc, count }));
@@ -30,46 +32,25 @@ function App() {
   // categories in one cell ("居酒屋・ラーメン"), so options are built from
   // the split tags (job.businessTypes), not the raw combined string —
   // otherwise every unique combination would show up as its own option.
-  // Closed ("Stop") jobs are excluded here too, same reasoning as above.
   const businessTypeOptions = useMemo(() => {
     const counts = new Map<string, number>();
-    jobs
-      .filter((job) => !isStopStatus(job.status))
-      .forEach((job) => job.businessTypes.forEach((type) => counts.set(type, (counts.get(type) ?? 0) + 1)));
+    jobs.forEach((job) => job.businessTypes.forEach((type) => counts.set(type, (counts.get(type) ?? 0) + 1)));
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"))
       .map(([type, count]) => ({ type, count }));
   }, [jobs]);
 
-  function toggleBusinessType(type: string) {
-    setSelectedBusinessTypes((prev) => {
-      const next = new Set(prev);
-      if (next.has(type)) next.delete(type);
-      else next.add(type);
-      return next;
-    });
-  }
-
-  const hasActiveFilters = Boolean(selectedLocation) || selectedBusinessTypes.size > 0;
+  const hasActiveFilters = Boolean(selectedLocation) || Boolean(selectedBusinessType);
 
   // Location and business-type filters combine with AND: a job must match
-  // the selected province (if any) AND have at least one selected business
-  // tag (if any are selected; multiple tags selected = OR between them).
-  // Closed ("Stop") jobs are excluded whenever a filter is active — search
-  // only surfaces open listings. With no filter active, Stop jobs still
-  // show up in the full list (collapsed, expandable via the job card).
+  // the selected province (if any) AND the selected business type (if any).
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
-      if (hasActiveFilters && isStopStatus(job.status)) return false;
       if (selectedLocation && !job.locations.includes(selectedLocation)) return false;
-      if (
-        selectedBusinessTypes.size > 0 &&
-        !job.businessTypes.some((type) => selectedBusinessTypes.has(type))
-      )
-        return false;
+      if (selectedBusinessType && !job.businessTypes.includes(selectedBusinessType)) return false;
       return true;
     });
-  }, [jobs, selectedLocation, selectedBusinessTypes, hasActiveFilters]);
+  }, [jobs, selectedLocation, selectedBusinessType]);
 
   const sortedJobs = useMemo(() => {
     const statusRank = (status: string) => (status.trim() === "募集" ? 0 : 1);
@@ -128,7 +109,7 @@ function App() {
               <button
                 onClick={() => {
                   setSelectedLocation("");
-                  setSelectedBusinessTypes(new Set());
+                  setSelectedBusinessType("");
                 }}
                 className="text-sm text-slate-400 hover:text-slate-600 underline"
               >
@@ -137,29 +118,24 @@ function App() {
             )}
 
             {businessTypeOptions.length > 0 && (
-              <details className="relative">
-                <summary className="max-w-[16rem] cursor-pointer list-none truncate rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-                  {selectedBusinessTypes.size > 0
-                    ? `Kinh doanh: ${Array.from(selectedBusinessTypes).join("・")}`
-                    : "Kinh doanh"}
-                </summary>
-                <div className="absolute z-10 mt-1 max-h-72 w-60 overflow-y-auto rounded-md border border-slate-200 bg-white p-1.5 shadow-lg">
+              <>
+                <label htmlFor="business-type-filter" className="text-sm text-slate-500">
+                  Kinh doanh:
+                </label>
+                <select
+                  id="business-type-filter"
+                  value={selectedBusinessType}
+                  onChange={(e) => setSelectedBusinessType(e.target.value)}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
+                >
+                  <option value="">Tất cả loại hình</option>
                   {businessTypeOptions.map(({ type, count }) => (
-                    <label
-                      key={type}
-                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-slate-50"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedBusinessTypes.has(type)}
-                        onChange={() => toggleBusinessType(type)}
-                      />
-                      <span className="flex-1 truncate">{type}</span>
-                      <span className="text-xs text-slate-400">{count}</span>
-                    </label>
+                    <option key={type} value={type}>
+                      {type} ({count})
+                    </option>
                   ))}
-                </div>
-              </details>
+                </select>
+              </>
             )}
           </div>
         </div>

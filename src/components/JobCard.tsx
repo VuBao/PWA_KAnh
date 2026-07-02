@@ -33,11 +33,6 @@ function priorityColor(priority: string): string {
 }
 
 export function JobCard({ job }: { job: Job }) {
-  const isStop = job.status.trim().toLowerCase() === "stop";
-  // Stop jobs start collapsed (just a thin summary row) to keep the closed
-  // jobs from taking up as much visual space as active listings; expanding
-  // is an explicit click, not automatic.
-  const [expanded, setExpanded] = useState(!isStop);
   const [copied, setCopied] = useState(false);
   const { card, badge } = statusStyle(job.status);
   const usingRealPdfLink = Boolean(job.pdfUrl);
@@ -54,30 +49,6 @@ export function JobCard({ job }: { job: Job }) {
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
-  }
-
-  if (isStop && !expanded) {
-    // self-start: without this, CSS grid stretches every item in the row
-    // to match the tallest card, which would make this compact row look
-    // like a huge mostly-empty box next to full-height active job cards.
-    return (
-      <div className={`flex min-w-0 items-center justify-between gap-2 self-start rounded-xl border p-3 ${card}`}>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-slate-500">
-            {job.businessType || "Chưa rõ loại hình"}
-          </p>
-          <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${badge}`}>
-            {job.status}
-          </span>
-        </div>
-        <button
-          onClick={() => setExpanded(true)}
-          className="shrink-0 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:bg-slate-50"
-        >
-          Xem job đã đóng
-        </button>
-      </div>
-    );
   }
 
   return (
@@ -116,14 +87,6 @@ export function JobCard({ job }: { job: Job }) {
               >
                 {job.japaneseLevel || "—"}
               </span>
-              {isStop && (
-                <button
-                  onClick={() => setExpanded(false)}
-                  className="text-[11px] text-slate-400 underline hover:text-slate-600"
-                >
-                  Thu gọn
-                </button>
-              )}
             </div>
           </div>
         </div>
