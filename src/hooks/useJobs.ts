@@ -1,0 +1,145 @@
+import { useEffect, useState } from "react";
+import type { Job } from "../types/job";
+import { parseJobsCsv } from "../lib/parseJobs";
+import { fetchCompanyHyperlinks } from "../lib/fetchHyperlinks";
+
+// Sheet ID + gid taken from the Google Sheet URL you shared.
+// Sheet must be shared as "Anyone with the link can view" for this to work
+// without authentication.
+const SHEET_ID =
+  import.meta.env.VITE_SHEET_ID ?? "1VP3TINk_jwojPJMoG1G6-kPGW0NrFPMc6LAVUJtP5fk";
+const SHEET_GID = import.meta.env.VITE_SHEET_GID ?? "1315453280";
+// Optional: only needed for the Share button to return the real PDF link.
+// Without it, jobs still load fine, Share just falls back to a sheet-row link.
+const GOOGLE_API_KEY = import.meta.env.VITE_GOOGLE_API_KEY ?? "";
+
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+
+// Data only ever refreshes from Google once per hour, right at :00 — not on
+// a rolling timer. Any page load/reload within the same hour reuses the
+// cached snapshot from localStorage instead of hitting the network again.
+// A tab that's already open never auto-refreshes itself mid-session; it
+// only picks up the new hour's data the next time it's reloaded.
+const CACHE_KEY = "job-dashboard-cache-v1";
+
+interface CachedPayload {
+  hourKey: string;
+  jobs: Job[];
+}
+
+// e.g. "2026-07-02T14" — local wall-clock hour, so it matches what the user
+// actually sees on their clock, not UTC.
+function currentHourKey(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}`;
+}
+
+function readCache(): CachedPayload | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedPayload;
+    if (!parsed?.hourKey || !Array.isArray(parsed.jobs)) return null;
+    return parsed;
+  } catch {
+    return null; // corrupted cache is treated the same as no cache
+  }
+}
+
+function writeCache(hourKey: string, jobs: Job[]) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ hourKey, jobs }));
+  } catch (e) {
+    console.warn("[Job Dashboard] Không lưu được cache vào localStorage:", e);
+  }
+}
+
+interface UseJobsResult {
+  jobs: Job[];
+  loading: boolean;
+  error: string | null;
+  linksReady: boolean; // true once real PDF hyperlinks have been merged in
+  refetch: () => void; // forces a real fetch, bypassing the hourly cache
+}
+
+export function useJobs(): UseJobsResult {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [linksReady, setLinksReady] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const hourKey = currentHourKey();
+    const forceRefetch = reloadKey > 0; // the "Thử lại" button always bypasses cache
+
+    async function loadFromNetwork() {
+      setLoading(true);
+      setError(null);
+      setLinksReady(false);
+      try {
+        const res = await fetch(CSV_URL);
+        if (!res.ok) {
+          throw new Error(
+            `Không tải được sheet (HTTP ${res.status}). Kiểm tra sheet đã share "Anyone with link" chưa.`
+          );
+        }
+        const csvText = await res.text();
+        let parsed = parseJobsCsv(csvText, { sheetId: SHEET_ID, gid: SHEET_GID });
+        if (cancelled) return;
+        setJobs(parsed);
+        setLoading(false);
+
+        // Hyperlinks are fetched separately and merged in afterwards, so a
+        // failure here (e.g. missing/invalid API key) never blocks the main
+        // dashboard from showing data.
+        if (GOOGLE_API_KEY) {
+          try {
+            const linkMap = await fetchCompanyHyperlinks(SHEET_ID, SHEET_GID, GOOGLE_API_KEY);
+            if (cancelled) return;
+            parsed = parsed.map((job) => ({ ...job, pdfUrl: linkMap.get(job.rowIndex) }));
+            setJobs(parsed);
+          } catch (linkErr) {
+            console.warn("Không lấy được hyperlink PDF, Share sẽ dùng link dự phòng:", linkErr);
+          } finally {
+            if (!cancelled) setLinksReady(true);
+          }
+        } else {
+          console.warn(
+            "[Job Dashboard] VITE_GOOGLE_API_KEY chưa được cấu hình -> nút Share sẽ dùng link dự phòng (link tới dòng trong sheet) thay vì link PDF thật. Xem README để cấu hình."
+          );
+          setLinksReady(true);
+        }
+
+        if (!cancelled) writeCache(hourKey, parsed);
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "Lỗi không xác định khi tải dữ liệu.");
+          setLoading(false);
+        }
+      }
+    }
+
+    if (!forceRefetch) {
+      const cached = readCache();
+      if (cached && cached.hourKey === hourKey) {
+        // Same hour as last fetch -> reuse cached snapshot, no network call.
+        setJobs(cached.jobs);
+        setLoading(false);
+        setLinksReady(true);
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
+
+    loadFromNetwork();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  return { jobs, loading, error, linksReady, refetch: () => setReloadKey((k) => k + 1) };
+}
