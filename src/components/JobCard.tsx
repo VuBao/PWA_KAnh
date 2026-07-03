@@ -8,21 +8,11 @@ const levelColor: Record<string, string> = {
   "N4+": "bg-sky-100 text-sky-700",
 };
 
-function statusStyle(status: string): { card: string; badge: string } {
+function statusStyle(status: string): string {
   const s = status.trim().toLowerCase();
-  if (s === "stop") {
-    return {
-      card: "border-red-300 bg-red-50",
-      badge: "bg-red-100 text-red-700",
-    };
-  }
-  if (status.trim() === "募集") {
-    return {
-      card: "border-green-300 bg-green-50",
-      badge: "bg-green-100 text-green-700",
-    };
-  }
-  return { card: "border-slate-200 bg-white", badge: "bg-slate-100 text-slate-500" };
+  if (s === "stop") return "border-red-300 bg-red-50";
+  if (status.trim() === "募集") return "border-green-300 bg-green-50";
+  return "border-slate-200 bg-white";
 }
 
 function priorityColor(priority: string): string {
@@ -34,7 +24,7 @@ function priorityColor(priority: string): string {
 
 export function JobCard({ job }: { job: Job }) {
   const [copied, setCopied] = useState(false);
-  const { card, badge } = statusStyle(job.status);
+  const card = statusStyle(job.status);
   const usingRealPdfLink = Boolean(job.pdfUrl);
   const noteLabels = splitNoteLabels(job.note);
 
@@ -158,9 +148,6 @@ export function JobCard({ job }: { job: Job }) {
             )}
             {job.technicalSkill2 && (
               <span className="rounded bg-teal-50 px-2 py-0.5 text-teal-600">特定技能2号</span>
-            )}
-            {job.status && (
-              <span className={`rounded px-2 py-0.5 font-medium ${badge}`}>{job.status}</span>
             )}
           </div>
         </div>

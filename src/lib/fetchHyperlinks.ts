@@ -68,14 +68,19 @@ export async function fetchCompanyHyperlinks(
     // we can print a one-time diagnostic sample below (helps pinpoint any
     // further link formats the sheet might use later).
     if (!found && values.some((c) => c?.formattedValue)) {
-      unresolvedCells.push({ rowIndex, sample: values.find((c) => c?.formattedValue)?.formattedValue });
+      const rowText = values
+        .map((c) => c?.formattedValue)
+        .filter(Boolean)
+        .slice(0, 6)
+        .join(" | ");
+      unresolvedCells.push({ rowIndex, rowText });
     }
   });
 
   if (unresolvedCells.length > 0) {
-    console.debug(
-      `[fetchCompanyHyperlinks] ${unresolvedCells.length} dòng không tìm thấy link (có thể hợp lệ nếu job đó thật sự chưa gắn PDF). Vài ví dụ:`,
-      unresolvedCells.slice(0, 5)
+    console.warn(
+      `[fetchCompanyHyperlinks] ${unresolvedCells.length} dòng không tìm thấy link (có thể hợp lệ nếu job đó thật sự chưa gắn PDF):`,
+      unresolvedCells
     );
   }
 
