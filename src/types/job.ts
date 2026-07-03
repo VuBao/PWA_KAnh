@@ -13,7 +13,7 @@ export interface Job {
   salary: string; // 給料 (kept as raw text, format is inconsistent in the sheet)
   housingSupport: boolean; // 家賃補助
   japaneseLevel: string; // 日本語会話 (N2 / N3 / N4+ ...)
-  experience: string; // 経験 — free-text description now (used to be あり/なし boolean)
+  experience: string; // 概要 (was 経験 — renamed in the sheet) — free-text description, used to be あり/なし boolean
   gender: string; // 性別 (男 / 女 / 男女)
   note: string; // メモ
   pdfUrl?: string; // hyperlink attached to the company name cell (PDF), if resolved via Sheets API

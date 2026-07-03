@@ -15,7 +15,7 @@ const HEADER_MAP: Record<string, string> = {
   給料: "salary",
   家賃補助: "housingSupport",
   日本語会話: "japaneseLevel",
-  経験: "experience",
+  概要: "experience",
   性別: "gender",
   メモ: "note",
 };

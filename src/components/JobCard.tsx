@@ -138,7 +138,7 @@ export function JobCard({ job }: { job: Job }) {
               </span>
             </div>
           ))}
-          {/* 経験 now holds a free-text description (can be long), not a
+          {/* 概要 (was 経験) now holds a free-text description (can be long), not a
               short あり/なし value, so it gets its own wrapping row instead
               of sharing the truncated single-line style above — full text
               stays visible without breaking the card width. */}
