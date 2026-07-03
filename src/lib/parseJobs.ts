@@ -11,13 +11,12 @@ const HEADER_MAP: Record<string, string> = {
   経営形: "businessType", // NOTE: real sheet header is "経営形" (no 態), confirmed via console diagnostic
   募集人数: "positions",
   募集地方: "locations",
-  技能2号: "technicalSkill2",
+  特定技能2号: "technicalSkill2",
   給料: "salary",
   家賃補助: "housingSupport",
   日本語会話: "japaneseLevel",
-  経験: "experienceRequired",
+  経験: "experience",
   性別: "gender",
-  深夜: "nightShift",
   メモ: "note",
 };
 
@@ -31,18 +30,18 @@ const NORMALIZED_HEADER_MAP = new Map(
   Object.entries(HEADER_MAP).map(([label, field]) => [normalizeHeader(label), field])
 );
 
-// For fields where "any non-empty value" means true (家賃補助, 国外, 深夜),
+// For fields where "any non-empty value" means true (家賃補助),
 // e.g. the cell just has a checkmark, an amount, or is left blank.
 function hasValue(raw: string): boolean {
   return raw.trim().length > 0;
 }
 
-// For 経験 specifically, the cell always contains an explicit word
-// ("あり" / "なし"), so it must be checked against "あり" exactly rather
-// than just "is this cell non-empty".
+// For 経験 (old boolean version) / 特定技能2号 style fields, the cell
+// always contains an explicit word rather than just being non-empty, so it
+// must be checked against known "yes" words exactly.
 function isYes(raw: string): boolean {
   const v = raw.trim();
-  return v === "あり" || v === "OK" || v === "○" || v === "有";
+  return v === "あり" || v === "OK" || v === "○" || v === "有" || v === "可";
 }
 
 function splitLocations(raw: string): string[] {
@@ -152,9 +151,8 @@ export function parseJobsCsv(
       salary: record.salary ?? "",
       housingSupport: hasValue(record.housingSupport ?? ""),
       japaneseLevel: record.japaneseLevel ?? "",
-      experienceRequired: isYes(record.experienceRequired ?? ""),
+      experience: record.experience ?? "",
       gender: record.gender ?? "",
-      nightShift: hasValue(record.nightShift ?? ""),
       note: record.note ?? "",
       sheetRowUrl,
     });

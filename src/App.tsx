@@ -68,15 +68,18 @@ function App() {
   }, [filteredJobs]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">Job Dashboard</h1>
-              <p className="text-sm text-slate-500">
-                Dữ liệu tuyển dụng lấy trực tiếp từ Google Sheet ({sortedJobs.length}/{jobs.length} tin)
-              </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <img src="/logo.png" alt="K-Anh Jobs" className="h-12 w-12 shrink-0 object-contain" />
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold text-slate-900">K-Anh Jobs</h1>
+                <p className="break-words text-sm text-slate-500">
+                  Dữ liệu tuyển dụng lấy trực tiếp từ Google Sheet ({sortedJobs.length}/{jobs.length} tin)
+                </p>
+              </div>
             </div>
             <button
               onClick={refetch}
@@ -87,55 +90,64 @@ function App() {
             </button>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <label htmlFor="location-filter" className="text-sm text-slate-500">
-              Tỉnh thành:
-            </label>
-            <select
-              id="location-filter"
-              value={selectedLocation}
-              onChange={(e) => setSelectedLocation(e.target.value)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
-            >
-              <option value="">Tất cả tỉnh thành</option>
-              {locationOptions.map(({ loc, count }) => (
-                <option key={loc} value={loc}>
-                  {loc} ({count})
-                </option>
-              ))}
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                onClick={() => {
-                  setSelectedLocation("");
-                  setSelectedBusinessType("");
-                }}
-                className="text-sm text-slate-400 hover:text-slate-600 underline"
+          <div className="mt-4 flex flex-col gap-2">
+            {/* Each filter is its own row (label+select never split across
+                lines) so it stays readable on narrow screens like iPhone,
+                instead of wrapping mid-control. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="location-filter" className="text-sm text-slate-500">
+                Tỉnh thành:
+              </label>
+              <select
+                id="location-filter"
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
               >
-                Xóa lọc
-              </button>
-            )}
+                <option value="">Tất cả tỉnh thành</option>
+                {locationOptions.map(({ loc, count }) => (
+                  <option key={loc} value={loc}>
+                    {loc} ({count})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            {businessTypeOptions.length > 0 && (
-              <>
-                <label htmlFor="business-type-filter" className="text-sm text-slate-500">
-                  Kinh doanh:
-                </label>
-                <select
-                  id="business-type-filter"
-                  value={selectedBusinessType}
-                  onChange={(e) => setSelectedBusinessType(e.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
-                >
-                  <option value="">Tất cả loại hình</option>
-                  {businessTypeOptions.map(({ type, count }) => (
-                    <option key={type} value={type}>
-                      {type} ({count})
-                    </option>
-                  ))}
-                </select>
-              </>
+            {(businessTypeOptions.length > 0 || hasActiveFilters) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {businessTypeOptions.length > 0 && (
+                  <>
+                    <label htmlFor="business-type-filter" className="text-sm text-slate-500">
+                      Kinh doanh:
+                    </label>
+                    <select
+                      id="business-type-filter"
+                      value={selectedBusinessType}
+                      onChange={(e) => setSelectedBusinessType(e.target.value)}
+                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
+                    >
+                      <option value="">Tất cả loại hình</option>
+                      {businessTypeOptions.map(({ type, count }) => (
+                        <option key={type} value={type}>
+                          {type} ({count})
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+
+                {hasActiveFilters && (
+                  <button
+                    onClick={() => {
+                      setSelectedLocation("");
+                      setSelectedBusinessType("");
+                    }}
+                    className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+                  >
+                    Xóa lọc
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

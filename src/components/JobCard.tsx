@@ -119,7 +119,6 @@ export function JobCard({ job }: { job: Job }) {
               ["Lương", job.salary || "—"],
               ["Số lượng", job.positions || "—"],
               ["Giới tính", job.gender || "—"],
-              ["Kinh nghiệm", job.experienceRequired ? "Có yêu cầu" : "Không yêu cầu"],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="flex items-baseline gap-2">
@@ -132,6 +131,16 @@ export function JobCard({ job }: { job: Job }) {
               </span>
             </div>
           ))}
+          {/* 経験 now holds a free-text description (can be long), not a
+              short あり/なし value, so it gets its own wrapping row instead
+              of sharing the truncated single-line style above — full text
+              stays visible without breaking the card width. */}
+          <div className="flex items-baseline gap-2">
+            <span className="w-20 shrink-0 text-slate-400">Tổng quan</span>
+            <span className="min-w-0 break-words font-medium text-slate-800">
+              {job.experience || "—"}
+            </span>
+          </div>
         </div>
 
         {/* Block: Badges */}
@@ -141,10 +150,7 @@ export function JobCard({ job }: { job: Job }) {
               <span className="rounded bg-violet-50 px-2 py-0.5 text-violet-600">Hỗ trợ nhà ở</span>
             )}
             {job.technicalSkill2 && (
-              <span className="rounded bg-teal-50 px-2 py-0.5 text-teal-600">技能2号</span>
-            )}
-            {job.nightShift && (
-              <span className="rounded bg-rose-50 px-2 py-0.5 text-rose-600">Ca đêm</span>
+              <span className="rounded bg-teal-50 px-2 py-0.5 text-teal-600">特定技能2号</span>
             )}
             {job.status && (
               <span className={`rounded px-2 py-0.5 font-medium ${badge}`}>{job.status}</span>
@@ -172,7 +178,7 @@ export function JobCard({ job }: { job: Job }) {
       <button
         onClick={handleShare}
         title={usingRealPdfLink ? "Copy link PDF" : "Chưa có link PDF, copy link tới dòng trong sheet"}
-        className="mt-3 w-1/5 self-start rounded-md border border-slate-200 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 transition-colors whitespace-nowrap"
+        className="mt-3 w-1/5 self-start rounded-md border border-orange-200 bg-orange-50 py-1.5 text-[11px] font-medium text-orange-700 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-orange-200 hover:shadow-inner active:scale-90"
       >
         {copied ? "OK" : "Share"}
       </button>
