@@ -38,6 +38,13 @@ export function JobCard({ job }: { job: Job }) {
   const usingRealPdfLink = Boolean(job.pdfUrl);
   const noteLabels = splitNoteLabels(job.note);
 
+  function handlePreview() {
+    // Unlike Share, Preview only makes sense with the real PDF — opening
+    // the sheet-row fallback wouldn't actually show the job details, so
+    // the button is disabled entirely when job.pdfUrl isn't available yet.
+    if (job.pdfUrl) window.open(job.pdfUrl, "_blank", "noopener,noreferrer");
+  }
+
   async function handleShare() {
     // Prefer the real PDF hyperlink attached to the company name in the
     // sheet; fall back to a link that jumps straight to that row.
@@ -175,13 +182,23 @@ export function JobCard({ job }: { job: Job }) {
         )}
       </div>
 
-      <button
-        onClick={handleShare}
-        title={usingRealPdfLink ? "Copy link PDF" : "Chưa có link PDF, copy link tới dòng trong sheet"}
-        className="mt-3 w-1/5 self-start rounded-md border border-orange-200 bg-orange-50 py-1.5 text-[11px] font-medium text-orange-700 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-orange-200 hover:shadow-inner active:scale-90"
-      >
-        {copied ? "OK" : "Share"}
-      </button>
+      <div className="mt-3 flex gap-2 self-start">
+        <button
+          onClick={handlePreview}
+          disabled={!job.pdfUrl}
+          title={usingRealPdfLink ? "Mở file PDF" : "Chưa lấy được link PDF thật cho job này"}
+          className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-600 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-slate-200 hover:shadow-inner active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-slate-50"
+        >
+          Preview
+        </button>
+        <button
+          onClick={handleShare}
+          title={usingRealPdfLink ? "Copy link PDF" : "Chưa có link PDF, copy link tới dòng trong sheet"}
+          className="rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 text-[11px] font-medium text-orange-700 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-orange-200 hover:shadow-inner active:scale-90"
+        >
+          {copied ? "OK" : "Share"}
+        </button>
+      </div>
     </div>
   );
 }
