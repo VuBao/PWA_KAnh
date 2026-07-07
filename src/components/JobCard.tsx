@@ -146,9 +146,13 @@ export function JobCard({ job }: { job: Job }) {
             {job.housingSupport && (
               <span className="rounded bg-violet-50 px-2 py-0.5 text-violet-600">Hỗ trợ nhà ở</span>
             )}
-            {job.technicalSkill2 && (
-              <span className="rounded bg-teal-50 px-2 py-0.5 text-teal-600">特定技能2号</span>
-            )}
+            <span
+              className={`rounded px-2 py-0.5 ${
+                job.technicalSkill2 ? "bg-teal-50 text-teal-600" : "bg-slate-100 text-slate-500"
+              }`}
+            >
+              特定技能2号 募集可：{job.technicalSkill2 ? "可" : "不可"}
+            </span>
           </div>
         </div>
 

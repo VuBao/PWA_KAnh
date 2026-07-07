@@ -9,7 +9,7 @@ export interface Job {
   businessTypes: string[]; // same field, split into individual tags for filtering (e.g. ["居酒屋", "ラーメン"])
   positions: number; // 募集人数
   locations: string[]; // 募集地方, split into individual area tags
-  technicalSkill2: boolean; // 特定技能2号 (was 技能2号) — 可 = true, 不可 = false
+  technicalSkill2: boolean; // 特定技能2号 募集可 (was 特定技能2号 / 技能2号) — 可 = true, 不可 = false
   salary: string; // 給料 (kept as raw text, format is inconsistent in the sheet)
   housingSupport: boolean; // 家賃補助
   japaneseLevel: string; // 日本語会話 (N2 / N3 / N4+ ...)

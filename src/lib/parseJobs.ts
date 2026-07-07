@@ -11,7 +11,7 @@ const HEADER_MAP: Record<string, string> = {
   経営形: "businessType", // NOTE: real sheet header is "経営形" (no 態), confirmed via console diagnostic
   募集人数: "positions",
   募集地方: "locations",
-  特定技能2号: "technicalSkill2",
+  "特定技能2号 募集可": "technicalSkill2",
   給料: "salary",
   家賃補助: "housingSupport",
   日本語会話: "japaneseLevel",
