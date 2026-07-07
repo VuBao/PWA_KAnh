@@ -13,7 +13,7 @@ const HEADER_MAP: Record<string, string> = {
   募集地方: "locations",
   "特定技能2号 募集可": "technicalSkill2",
   給料: "salary",
-  家賃補助: "housingSupport",
+  利点: "benefits",
   日本語会話: "japaneseLevel",
   概要: "experience",
   性別: "gender",
@@ -29,12 +29,6 @@ function normalizeHeader(s: string): string {
 const NORMALIZED_HEADER_MAP = new Map(
   Object.entries(HEADER_MAP).map(([label, field]) => [normalizeHeader(label), field])
 );
-
-// For fields where "any non-empty value" means true (家賃補助),
-// e.g. the cell just has a checkmark, an amount, or is left blank.
-function hasValue(raw: string): boolean {
-  return raw.trim().length > 0;
-}
 
 // For 経験 (old boolean version) / 特定技能2号 style fields, the cell
 // always contains an explicit word rather than just being non-empty, so it
@@ -145,11 +139,11 @@ export function parseJobsCsv(
       companyName: record.companyName,
       businessType: record.businessType ?? "",
       businessTypes: splitBusinessTypes(record.businessType ?? ""),
-      positions: Number(record.positions) || 0,
+      positions: record.positions ?? "",
       locations: splitLocations(record.locations ?? ""),
       technicalSkill2: isYes(record.technicalSkill2 ?? ""),
       salary: record.salary ?? "",
-      housingSupport: hasValue(record.housingSupport ?? ""),
+      benefits: splitNoteLabels(record.benefits ?? ""),
       japaneseLevel: record.japaneseLevel ?? "",
       experience: record.experience ?? "",
       gender: record.gender ?? "",

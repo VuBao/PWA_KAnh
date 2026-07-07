@@ -7,11 +7,11 @@ export interface Job {
   companyName: string; // 会社名 — kept for internal use only (Share link), never rendered in UI
   businessType: string; // 経営形 — raw text, kept as-is for display (e.g. "居酒屋・ラーメン")
   businessTypes: string[]; // same field, split into individual tags for filtering (e.g. ["居酒屋", "ラーメン"])
-  positions: number; // 募集人数
+  positions: string; // 募集人数 — raw text, kept exact to whatever's in the sheet (no numeric parsing)
   locations: string[]; // 募集地方, split into individual area tags
   technicalSkill2: boolean; // 特定技能2号 募集可 (was 特定技能2号 / 技能2号) — 可 = true, 不可 = false
   salary: string; // 給料 (kept as raw text, format is inconsistent in the sheet)
-  housingSupport: boolean; // 家賃補助
+  benefits: string[]; // 利点 (was 家賃補助) — comma-separated perks, e.g. "Hỗ trợ nhà, về sớm, nghỉ CN"
   japaneseLevel: string; // 日本語会話 (N2 / N3 / N4+ ...)
   experience: string; // 概要 (was 経験 — renamed in the sheet) — free-text description, used to be あり/なし boolean
   gender: string; // 性別 (男 / 女 / 男女)

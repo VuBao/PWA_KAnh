@@ -2,6 +2,26 @@ import { useState } from "react";
 import type { Job } from "../types/job";
 import { splitNoteLabels } from "../lib/parseJobs";
 
+const LOCATION_COLORS = [
+  "bg-blue-100 text-blue-700",
+  "bg-pink-100 text-pink-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-amber-100 text-amber-700",
+  "bg-purple-100 text-purple-700",
+  "bg-cyan-100 text-cyan-700",
+  "bg-rose-100 text-rose-700",
+  "bg-indigo-100 text-indigo-700",
+  "bg-lime-100 text-lime-700",
+  "bg-orange-100 text-orange-700",
+];
+
+// Same province always gets the same color everywhere in the app (hash the
+// name to a stable palette index) rather than a random/positional color.
+function locationColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return LOCATION_COLORS[hash % LOCATION_COLORS.length];
+}
 const levelColor: Record<string, string> = {
   N2: "bg-emerald-100 text-emerald-700",
   N3: "bg-amber-100 text-amber-700",
@@ -67,7 +87,10 @@ export function JobCard({ job }: { job: Job }) {
             {/* Company name is intentionally NOT shown here — businessType is
                 used as the public-facing job title instead (see feature #5). */}
             <div className="min-w-0">
-              <h3 className="break-words font-semibold text-slate-900 leading-snug">
+              <h3
+                className="truncate font-semibold text-slate-900 leading-snug"
+                title={job.businessType || undefined}
+              >
                 {job.businessType || "Chưa rõ loại hình"}
               </h3>
               {job.priority && (
@@ -95,7 +118,7 @@ export function JobCard({ job }: { job: Job }) {
               {job.locations.map((loc) => (
                 <span
                   key={loc}
-                  className="max-w-full break-words rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600"
+                  className={`max-w-full break-words rounded-full px-2 py-0.5 text-xs font-medium ${locationColor(loc)}`}
                 >
                   {loc}
                 </span>
@@ -143,9 +166,14 @@ export function JobCard({ job }: { job: Job }) {
         {/* Block: Badges */}
         <div className="min-w-0 py-3">
           <div className="flex flex-wrap gap-1.5 text-xs">
-            {job.housingSupport && (
-              <span className="rounded bg-violet-50 px-2 py-0.5 text-violet-600">Hỗ trợ nhà ở</span>
-            )}
+            {job.benefits.map((benefit, idx) => (
+              <span
+                key={`${benefit}-${idx}`}
+                className="rounded bg-violet-50 px-2 py-0.5 text-violet-600"
+              >
+                {benefit}
+              </span>
+            ))}
             <span
               className={`rounded px-2 py-0.5 ${
                 job.technicalSkill2 ? "bg-teal-50 text-teal-600" : "bg-slate-100 text-slate-500"
