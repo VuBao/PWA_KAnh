@@ -80,7 +80,13 @@ export function useJobs(): UseJobsResult {
       setError(null);
       setLinksReady(false);
       try {
-        const res = await fetch(CSV_URL);
+        // cache: 'no-store' bypasses the browser's HTTP cache; the extra
+        // _t= query param makes each request a distinct URL, which also
+        // defeats any caching at Google's edge/CDN layer keyed on the exact
+        // URL. Both matter — without them, "Làm mới dữ liệu" could still
+        // silently serve a stale response even though our own hourly
+        // localStorage cache was correctly bypassed.
+        const res = await fetch(`${CSV_URL}&_t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) {
           throw new Error(
             `Không tải được sheet (HTTP ${res.status}). Kiểm tra sheet đã share "Anyone with link" chưa.`

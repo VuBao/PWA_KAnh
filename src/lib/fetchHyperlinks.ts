@@ -23,7 +23,7 @@ export async function fetchCompanyHyperlinks(
     fields
   )}`;
 
-  const res = await fetch(url);
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Sheets API lỗi (HTTP ${res.status}). Kiểm tra API key / quyền truy cập.`);
   }
