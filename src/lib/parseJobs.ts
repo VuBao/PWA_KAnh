@@ -12,6 +12,7 @@ const HEADER_MAP: Record<string, string> = {
   募集人数: "positions",
   募集地方: "locations",
   "特定技能2号 募集可": "technicalSkill2",
+  "特定技能2号 応募": "technicalSkill2",
   給料: "salary",
   利点: "benefits",
   日本語会話: "japaneseLevel",
@@ -51,7 +52,7 @@ function splitLocations(raw: string): string[] {
 // instead of treating each unique combination as its own giant option.
 function splitBusinessTypes(raw: string): string[] {
   return raw
-    .split(/[・,、\/]+/)
+    .split(/[・,、/]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }
@@ -60,7 +61,7 @@ function splitBusinessTypes(raw: string): string[] {
 // "早く来れる人、Hỗ trợ nhà 3man" -> ["早く来れる人", "Hỗ trợ nhà 3man"]
 export function splitNoteLabels(raw: string): string[] {
   return raw
-    .split(/[、,;・\/]+/)
+    .split(/[、,;・/]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }

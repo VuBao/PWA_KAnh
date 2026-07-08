@@ -9,7 +9,7 @@ export interface Job {
   businessTypes: string[]; // same field, split into individual tags for filtering (e.g. ["居酒屋", "ラーメン"])
   positions: string; // 募集人数 — raw text, kept exact to whatever's in the sheet (no numeric parsing)
   locations: string[]; // 募集地方, split into individual area tags
-  technicalSkill2: boolean; // 特定技能2号 募集可 (was 特定技能2号 / 技能2号) — 可 = true, 不可 = false
+  technicalSkill2: boolean; // 特定技能2号 応募 — 可/OK/あり = true, 不/blank = false
   salary: string; // 給料 (kept as raw text, format is inconsistent in the sheet)
   benefits: string[]; // 利点 (was 家賃補助) — comma-separated perks, e.g. "Hỗ trợ nhà, về sớm, nghỉ CN"
   japaneseLevel: string; // 日本語会話 (N2 / N3 / N4+ ...)
@@ -19,4 +19,3 @@ export interface Job {
   pdfUrl?: string; // hyperlink attached to the company name cell (PDF), if resolved via Sheets API
   sheetRowUrl: string; // always-available fallback link: jumps straight to this row in the sheet
 }
-

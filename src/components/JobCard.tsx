@@ -176,10 +176,10 @@ export function JobCard({ job }: { job: Job }) {
             ))}
             <span
               className={`rounded px-2 py-0.5 ${
-                job.technicalSkill2 ? "bg-teal-50 text-teal-600" : "bg-slate-100 text-slate-500"
+                job.technicalSkill2 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
               }`}
             >
-              特定技能2号 募集可：{job.technicalSkill2 ? "可" : "不可"}
+              特定技能2号 応募：{job.technicalSkill2 ? "可" : "不"}
             </span>
           </div>
         </div>

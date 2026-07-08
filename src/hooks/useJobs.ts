@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Job } from "../types/job";
 import { parseJobsCsv } from "../lib/parseJobs";
 import { fetchCompanyHyperlinks } from "../lib/fetchHyperlinks";
@@ -12,6 +12,10 @@ const SHEET_GID = import.meta.env.VITE_SHEET_GID ?? "1315453280";
 // Optional: only needed for the Share button to return the real PDF link.
 // Without it, jobs still load fine, Share just falls back to a sheet-row link.
 const GOOGLE_API_KEY = import.meta.env.VITE_GOOGLE_API_KEY ?? "";
+const DISABLE_JOBS_CACHE = import.meta.env.VITE_DISABLE_JOBS_CACHE === "true";
+const parsedPollIntervalMs = Number.parseInt(import.meta.env.VITE_JOBS_POLL_INTERVAL_MS ?? "", 10);
+const JOBS_POLL_INTERVAL_MS =
+  Number.isFinite(parsedPollIntervalMs) && parsedPollIntervalMs > 0 ? parsedPollIntervalMs : 0;
 
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
 
@@ -69,14 +73,15 @@ export function useJobs(): UseJobsResult {
   const [error, setError] = useState<string | null>(null);
   const [linksReady, setLinksReady] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const hasLoadedOnceRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     const hourKey = currentHourKey();
-    const forceRefetch = reloadKey > 0; // the "Thử lại" button always bypasses cache
+    const forceRefetch = reloadKey > 0 || DISABLE_JOBS_CACHE;
 
     async function loadFromNetwork() {
-      setLoading(true);
+      if (!hasLoadedOnceRef.current) setLoading(true);
       setError(null);
       setLinksReady(false);
       try {
@@ -95,6 +100,7 @@ export function useJobs(): UseJobsResult {
         const csvText = await res.text();
         let parsed = parseJobsCsv(csvText, { sheetId: SHEET_ID, gid: SHEET_GID });
         if (cancelled) return;
+        hasLoadedOnceRef.current = true;
         setJobs(parsed);
         setLoading(false);
 
@@ -119,7 +125,7 @@ export function useJobs(): UseJobsResult {
           setLinksReady(true);
         }
 
-        if (!cancelled) writeCache(hourKey, parsed);
+        if (!cancelled && !DISABLE_JOBS_CACHE) writeCache(hourKey, parsed);
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Lỗi không xác định khi tải dữ liệu.");
@@ -132,6 +138,7 @@ export function useJobs(): UseJobsResult {
       const cached = readCache();
       if (cached && cached.hourKey === hourKey) {
         // Same hour as last fetch -> reuse cached snapshot, no network call.
+        hasLoadedOnceRef.current = true;
         setJobs(cached.jobs);
         setLoading(false);
         setLinksReady(true);
@@ -146,6 +153,16 @@ export function useJobs(): UseJobsResult {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (!JOBS_POLL_INTERVAL_MS) return;
+
+    const intervalId = window.setInterval(() => {
+      setReloadKey((k) => k + 1);
+    }, JOBS_POLL_INTERVAL_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   return { jobs, loading, error, linksReady, refetch: () => setReloadKey((k) => k + 1) };
 }

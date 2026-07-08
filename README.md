@@ -11,6 +11,18 @@ npm run dev
 
 Mở http://localhost:5173
 
+## Chạy Test env
+
+```bash
+npm run dev:test
+```
+
+Test env set sẵn env flags để:
+- Bỏ qua cache `localStorage` theo giờ
+- Tự tải lại dữ liệu Google Sheet mỗi 10 giây
+
+Mở URL Vite in ra trong terminal (thường là http://localhost:5173). Sau khi sửa sheet, chờ khoảng 10 giây hoặc bấm **"Làm mới dữ liệu"** để kiểm tra ngay.
+
 ## Cấu hình sheet
 
 Mặc định app đọc từ sheet:
@@ -74,11 +86,11 @@ Nội dung cột メモ được tách theo dấu 、, ・, /, ; thành các bad
 
 Dữ liệu chỉ fetch thật từ Google Sheets **1 lần/giờ** (đúng lúc sang mốc giờ mới, VD 14:00 → 15:00). Trong cùng 1 giờ, mọi lần reload đều đọc từ cache lưu ở `localStorage` (nhanh, không tốn quota API). Tab đang mở sẵn không tự đổi dữ liệu giữa chừng — chỉ cập nhật khi user đó reload trang sau khi đã sang giờ mới. Nút "Thử lại" khi lỗi luôn fetch thật, bỏ qua cache.
 
+Riêng Test env (`npm run dev:test`) tắt cache và bật auto-refresh theo `VITE_JOBS_POLL_INTERVAL_MS`, nên phù hợp để kiểm tra thay đổi sheet gần realtime.
+
 ## Các field/cột đã đổi so với bản đầu
 
 - `国外` → đổi thành **`技能2号`**, giá trị `あり`/`なし` (field `technicalSkill2` trong code)
 - Thêm cột **`優先度`** (3 trạng thái 🔴急募 / ⭐おすすめ / ⚪通常) → hiển thị ngay dưới title, đồng thời dùng để sort ưu tiên trong danh sách (sau khi đã ưu tiên status `募集`)
 - Cột `経営形態` thực ra tên thật trong sheet là **`経営形`** (không có 態) — đã map đúng
-
-
 

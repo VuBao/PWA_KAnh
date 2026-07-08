@@ -1,36 +1,62 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import App from './App.tsx'
 
-// Checks for a newer deployed version every hour (same cadence as the data
-// refresh in useJobs.ts) — needed because iOS Safari (PWA installed to Home
-// Screen in particular) otherwise only checks once when the app is first
-// opened, and can happily keep running an old cached build indefinitely if
-// the user never fully closes it. registerType: 'autoUpdate' in
-// vite.config.ts means once a newer version is found, it activates and
-// reloads automatically — no prompt, no action needed from the user.
-const CHECK_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
+// Keep the installed PWA/app shell fresh, especially on iOS Safari where the
+// browser can otherwise keep serving an old service worker for a long time.
+// Only sw.js is checked on this cadence; Google Sheet data still follows the
+// cache rules in useJobs.ts.
+const SW_CHECK_INTERVAL_MS = 60 * 1000;
+const SW_RELOAD_KEY = 'job-dashboard-sw-reloaded';
 
-registerSW({
-  immediate: true,
-  onRegisteredSW(swUrl, registration) {
-    if (!registration) return;
-    setInterval(async () => {
-      if (registration.installing || !navigator.onLine) return;
-      try {
-        const resp = await fetch(swUrl, {
-          cache: 'no-store',
-          headers: { 'cache-control': 'no-cache' },
-        });
-        if (resp.status === 200) await registration.update();
-      } catch {
-        // Offline or network hiccup — just skip this check, next interval retries.
+async function unregisterServiceWorkers() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+  } catch {
+    // Best-effort cleanup for local test mode only.
+  }
+}
+
+async function registerProductionServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    const alreadyReloaded = sessionStorage.getItem(SW_RELOAD_KEY) === 'true';
+    if (!alreadyReloaded) {
+      sessionStorage.setItem(SW_RELOAD_KEY, 'true');
+      window.location.reload();
+    }
+  });
+
+  try {
+    const registration = await navigator.serviceWorker.register('/sw.js', {
+      updateViaCache: 'none',
+    });
+
+    sessionStorage.removeItem(SW_RELOAD_KEY);
+    await registration.update();
+
+    window.setInterval(() => {
+      if (!registration.installing && navigator.onLine) {
+        void registration.update();
       }
-    }, CHECK_INTERVAL_MS);
-  },
-});
+    }, SW_CHECK_INTERVAL_MS);
+  } catch {
+    // PWA support is progressive enhancement; the dashboard still works online.
+  }
+}
+
+if (import.meta.env.MODE === 'test') {
+  void unregisterServiceWorkers();
+} else {
+  void registerProductionServiceWorker();
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

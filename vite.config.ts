@@ -3,17 +3,15 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       // We register the service worker ourselves in main.tsx instead of
-      // letting the plugin auto-inject a script tag — needed so we can add
-      // a periodic "check for a new version" timer (see main.tsx). Without
-      // this, updates are only checked once per fresh page load, which is
-      // exactly what let iOS Safari (PWA installed to Home Screen) get
-      // stuck on an old build indefinitely.
+      // letting the plugin auto-inject a script tag. This lets us force
+      // updateViaCache: "none" and call registration.update() immediately
+      // on load, which is important for iOS Safari/PWA update reliability.
       injectRegister: false,
       includeAssets: ['favicon-32.png', 'favicon-64.png'],
       // Without this, the manifest link + service worker only get injected
@@ -22,7 +20,7 @@ export default defineConfig({
       // by default. Enabling it here lets PWA behavior be checked while
       // iterating, no build step needed.
       devOptions: {
-        enabled: true,
+        enabled: mode !== 'test',
         type: 'module',
       },
       manifest: {
@@ -53,9 +51,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache the built app shell; data itself still comes from the
-        // live Google Sheet fetch (not cached by the service worker) so
-        // the hourly-refresh logic in useJobs.ts keeps working as-is.
+        // Precache built assets; data itself still comes from the live Google
+        // Sheet fetch (not cached by the service worker) so the hourly-refresh
+        // logic in useJobs.ts keeps working as-is.
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         // iOS Safari in particular is known to keep serving an old cached
         // service worker/app-shell indefinitely unless the new one is
@@ -65,7 +63,12 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // This dashboard only uses the root route, and Safari was keeping an
+        // old cached index.html alive via the navigation fallback. Let document
+        // navigations hit the network so a browser refresh can pick up the
+        // newest deployed HTML/hashed assets immediately.
+        navigateFallback: null,
       },
     }),
   ],
-})
+}))
