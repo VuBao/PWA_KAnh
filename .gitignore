@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 dev-dist
+.netlify
+.vite
 *.local
 
 # Env files (contains API keys — never commit)
