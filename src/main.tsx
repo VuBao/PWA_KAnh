@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
+import App from './app/App.tsx'
 
 // Keep the installed PWA/app shell fresh, especially on iOS Safari where the
 // browser can otherwise keep serving an old service worker for a long time.

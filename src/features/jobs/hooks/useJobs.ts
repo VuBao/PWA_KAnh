@@ -80,6 +80,29 @@ export function useJobs(): UseJobsResult {
     const hourKey = currentHourKey();
     const forceRefetch = reloadKey > 0 || DISABLE_JOBS_CACHE;
 
+    async function mergePdfLinks(parsed: Job[]): Promise<Job[]> {
+      if (GOOGLE_API_KEY) {
+        try {
+          const linkMap = await fetchCompanyHyperlinks(SHEET_ID, SHEET_GID, GOOGLE_API_KEY);
+          if (cancelled) return parsed;
+          const linkedJobs = parsed.map((job) => ({ ...job, pdfUrl: linkMap.get(job.rowIndex) }));
+          setJobs(linkedJobs);
+          return linkedJobs;
+        } catch (linkErr) {
+          console.warn("Không lấy được hyperlink PDF, Share sẽ dùng link dự phòng:", linkErr);
+          return parsed;
+        } finally {
+          if (!cancelled) setLinksReady(true);
+        }
+      }
+
+      console.warn(
+        "[Job Dashboard] VITE_GOOGLE_API_KEY chưa được cấu hình -> nút Share sẽ dùng link dự phòng (link tới dòng trong sheet) thay vì link PDF thật. Xem README để cấu hình."
+      );
+      setLinksReady(true);
+      return parsed;
+    }
+
     async function loadFromNetwork() {
       if (!hasLoadedOnceRef.current) setLoading(true);
       setError(null);
@@ -107,23 +130,7 @@ export function useJobs(): UseJobsResult {
         // Hyperlinks are fetched separately and merged in afterwards, so a
         // failure here (e.g. missing/invalid API key) never blocks the main
         // dashboard from showing data.
-        if (GOOGLE_API_KEY) {
-          try {
-            const linkMap = await fetchCompanyHyperlinks(SHEET_ID, SHEET_GID, GOOGLE_API_KEY);
-            if (cancelled) return;
-            parsed = parsed.map((job) => ({ ...job, pdfUrl: linkMap.get(job.rowIndex) }));
-            setJobs(parsed);
-          } catch (linkErr) {
-            console.warn("Không lấy được hyperlink PDF, Share sẽ dùng link dự phòng:", linkErr);
-          } finally {
-            if (!cancelled) setLinksReady(true);
-          }
-        } else {
-          console.warn(
-            "[Job Dashboard] VITE_GOOGLE_API_KEY chưa được cấu hình -> nút Share sẽ dùng link dự phòng (link tới dòng trong sheet) thay vì link PDF thật. Xem README để cấu hình."
-          );
-          setLinksReady(true);
-        }
+        parsed = await mergePdfLinks(parsed);
 
         if (!cancelled && !DISABLE_JOBS_CACHE) writeCache(hourKey, parsed);
       } catch (e) {
@@ -141,7 +148,14 @@ export function useJobs(): UseJobsResult {
         hasLoadedOnceRef.current = true;
         setJobs(cached.jobs);
         setLoading(false);
-        setLinksReady(true);
+        if (!GOOGLE_API_KEY || cached.jobs.some((job) => job.pdfUrl)) {
+          setLinksReady(true);
+        } else {
+          setLinksReady(false);
+          void mergePdfLinks(cached.jobs).then((linkedJobs) => {
+            if (!cancelled) writeCache(hourKey, linkedJobs);
+          });
+        }
         return () => {
           cancelled = true;
         };

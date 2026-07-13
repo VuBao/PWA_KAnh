@@ -8,6 +8,7 @@
     "dev:test": "VITE_DISABLE_JOBS_CACHE=true VITE_JOBS_POLL_INTERVAL_MS=10000 vite --mode test",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "tsx --test src/**/*.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

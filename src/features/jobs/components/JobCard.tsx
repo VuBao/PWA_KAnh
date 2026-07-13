@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Job } from "../types/job";
+import { getJobPreviewUrl, getReadyJobShareUrl } from "../lib/jobLinks";
 import { splitNoteLabels } from "../lib/parseJobs";
+import { copyJobScreenshot } from "../lib/copyJobScreenshot";
+import { shareJobLink } from "../lib/shareJobLink";
 
 const LOCATION_COLORS = [
   "bg-blue-100 text-blue-700",
@@ -42,30 +45,63 @@ function priorityColor(priority: string): string {
   return "text-slate-400";
 }
 
-export function JobCard({ job }: { job: Job }) {
+interface JobCardProps {
+  job: Job;
+  linksReady: boolean;
+}
+
+function CameraIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M14.5 4.5 16 7h3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-2.5z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+
+export function JobCard({ job, linksReady }: JobCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const screenshotBusyRef = useRef(false);
   const [copied, setCopied] = useState(false);
+  const [screenshotCopied, setScreenshotCopied] = useState(false);
   const card = statusStyle(job.status);
-  const usingRealPdfLink = Boolean(job.pdfUrl);
+  const previewUrl = getJobPreviewUrl(job);
+  const shareUrl = getReadyJobShareUrl(job, linksReady);
+  const usingRealPdfLink = Boolean(previewUrl);
   const noteLabels = splitNoteLabels(job.note);
 
-  function handlePreview() {
-    // Unlike Share, Preview only makes sense with the real PDF — opening
-    // the sheet-row fallback wouldn't actually show the job details, so
-    // the button is disabled entirely when job.pdfUrl isn't available yet.
-    if (job.pdfUrl) window.open(job.pdfUrl, "_blank", "noopener,noreferrer");
-  }
-
   async function handleShare() {
-    // Prefer the real PDF hyperlink attached to the company name in the
-    // sheet; fall back to a link that jumps straight to that row.
-    const link = job.pdfUrl ?? job.sheetRowUrl;
-    try {
-      await navigator.clipboard.writeText(link);
-    } catch {
-      window.open(link, "_blank");
-    }
+    if (!shareUrl) return;
+    const result = await shareJobLink(shareUrl);
+    if (result === "cancelled") return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  }
+
+  async function handleScreenshot() {
+    if (!cardRef.current || screenshotBusyRef.current) return;
+
+    screenshotBusyRef.current = true;
+    try {
+      const cardRect = cardRef.current.getBoundingClientRect();
+      await copyJobScreenshot(job, cardRect.width);
+      setScreenshotCopied(true);
+      setTimeout(() => setScreenshotCopied(false), 1500);
+    } catch (error) {
+      console.error("[JobCard] Không copy được screenshot:", error);
+      window.alert("Không copy được ảnh screenshot. Hãy thử lại trên Chrome/Edge bằng HTTPS hoặc localhost.");
+    } finally {
+      screenshotBusyRef.current = false;
+    }
   }
 
   return (
@@ -76,7 +112,10 @@ export function JobCard({ job }: { job: Job }) {
     // min-w-0 on the card + every text block below is what actually stops
     // long unbroken strings (long salary text, long business type, etc.)
     // from overflowing and breaking the grid layout.
-    <div className={`flex h-full min-w-0 flex-col rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow ${card}`}>
+    <div
+      ref={cardRef}
+      className={`flex h-full min-w-0 flex-col rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow ${card}`}
+    >
       {/* divide-y draws a clean separator between each content "block", so
           a block with unusually long content (e.g. many メモ labels) stays
           visually contained instead of bleeding into neighboring blocks. */}
@@ -202,20 +241,46 @@ export function JobCard({ job }: { job: Job }) {
       </div>
 
       <div className="mt-3 flex gap-2 self-start">
-        <button
-          onClick={handlePreview}
-          disabled={!job.pdfUrl}
+        <a
+          href={previewUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!previewUrl}
+          onClick={(event) => {
+            if (!previewUrl) event.preventDefault();
+          }}
           title={usingRealPdfLink ? "Mở file PDF" : "Chưa lấy được link PDF thật cho job này"}
-          className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-600 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-slate-200 hover:shadow-inner active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-slate-50"
+          className={`rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-600 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-slate-200 hover:shadow-inner active:scale-90 ${
+            previewUrl
+              ? ""
+              : "pointer-events-none cursor-not-allowed opacity-40 hover:scale-100 hover:bg-slate-50"
+          }`}
         >
           Preview
-        </button>
+        </a>
         <button
           onClick={handleShare}
-          title={usingRealPdfLink ? "Copy link PDF" : "Chưa có link PDF, copy link tới dòng trong sheet"}
-          className="rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 text-[11px] font-medium text-orange-700 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-orange-200 hover:shadow-inner active:scale-90"
+          disabled={!shareUrl}
+          title={
+            !linksReady
+              ? "Đang lấy link PDF thật cho job này"
+              : usingRealPdfLink
+                ? "Share link PDF"
+                : "Chưa có link PDF, share link tới dòng trong sheet"
+          }
+          className="rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 text-[11px] font-medium text-orange-700 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-orange-200 hover:shadow-inner active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-orange-50"
         >
           {copied ? "OK" : "Share"}
+        </button>
+        <button
+          onClick={handleScreenshot}
+          title="Screenshoot"
+          aria-label="Screenshoot"
+          className={`inline-flex items-center justify-center rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 text-orange-700 whitespace-nowrap transition-all duration-150 hover:scale-95 hover:bg-orange-200 hover:shadow-inner active:scale-90 ${
+            screenshotCopied ? "ring-2 ring-orange-300" : ""
+          }`}
+        >
+          <CameraIcon className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

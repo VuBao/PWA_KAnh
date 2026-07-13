@@ -35,12 +35,13 @@ Muốn đổi sang sheet khác: copy `.env.example` thành `.env` rồi sửa `V
 
 ## Cấu trúc
 
-- `src/types/job.ts` — định nghĩa kiểu dữ liệu `Job`
-- `src/lib/parseJobs.ts` — parse CSV thô thành `Job[]` (map theo tên cột tiếng Nhật, không phụ thuộc thứ tự cột)
-- `src/lib/fetchHyperlinks.ts` — lấy hyperlink PDF thật qua Google Sheets API (hỗ trợ cả link thủ công lẫn công thức `=HYPERLINK()`)
-- `src/hooks/useJobs.ts` — fetch CSV + hyperlink + cache theo giờ + quản lý loading/error state
-- `src/components/JobCard.tsx` — card hiển thị 1 job
-- `src/App.tsx` — layout dashboard chính (filter tỉnh thành + sort)
+- `src/app/App.tsx` — layout dashboard chính (filter tỉnh thành + sort)
+- `src/features/jobs/types/job.ts` — định nghĩa kiểu dữ liệu `Job`
+- `src/features/jobs/lib/parseJobs.ts` — parse CSV thô thành `Job[]` (map theo tên cột tiếng Nhật, không phụ thuộc thứ tự cột)
+- `src/features/jobs/lib/fetchHyperlinks.ts` — lấy hyperlink PDF thật qua Google Sheets API (hỗ trợ cả link thủ công lẫn công thức `=HYPERLINK()`)
+- `src/features/jobs/hooks/useJobs.ts` — fetch CSV + hyperlink + cache theo giờ + quản lý loading/error state
+- `src/features/jobs/components/JobCard.tsx` — card hiển thị 1 job
+- `docs/PROJECT_STRUCTURE.md` — bản đồ source tree và hướng dẫn "sửa gì ở đâu"
 
 ## Giới hạn hiện tại
 
@@ -93,4 +94,3 @@ Riêng Test env (`npm run dev:test`) tắt cache và bật auto-refresh theo `VI
 - `国外` → đổi thành **`技能2号`**, giá trị `あり`/`なし` (field `technicalSkill2` trong code)
 - Thêm cột **`優先度`** (3 trạng thái 🔴急募 / ⭐おすすめ / ⚪通常) → hiển thị ngay dưới title, đồng thời dùng để sort ưu tiên trong danh sách (sau khi đã ưu tiên status `募集`)
 - Cột `経営形態` thực ra tên thật trong sheet là **`経営形`** (không có 態) — đã map đúng
-

@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
-import { useJobs } from "./hooks/useJobs";
-import { JobCard } from "./components/JobCard";
+import { JobCard } from "../features/jobs/components/JobCard";
+import { useJobs } from "../features/jobs/hooks/useJobs";
 
 function isStopStatus(status: string): boolean {
   return status.trim().toLowerCase() === "stop";
 }
 
 function App() {
-  const { jobs: allJobs, loading, error, refetch } = useJobs();
+  const { jobs: allJobs, loading, error, linksReady, refetch } = useJobs();
 
   // Stop jobs are hidden from the dashboard entirely — never counted, never
   // shown (even collapsed), never searchable. Everything below only ever
@@ -180,7 +180,7 @@ function App() {
         {!loading && !error && sortedJobs.length > 0 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
             {sortedJobs.map((job) => (
-              <JobCard key={job.id} job={job} />
+              <JobCard key={job.id} job={job} linksReady={linksReady} />
             ))}
           </div>
         )}
