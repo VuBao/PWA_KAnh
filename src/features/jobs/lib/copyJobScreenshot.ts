@@ -184,6 +184,30 @@ function drawChip(
   return width;
 }
 
+function drawOrderCodeChip(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number
+): number {
+  const canvasFont = font(12, 800);
+  const px = 8;
+  const height = 22;
+  const fittedText = fitChipText(ctx, text, maxWidth, canvasFont, px);
+  const width = chipWidth(ctx, fittedText, canvasFont, px);
+
+  fillRoundedRect(ctx, x, y, width, height, 999, "#EF4444");
+  let textX = x + px;
+  for (const part of fittedText.split(/(\d+)/)) {
+    if (!part) continue;
+    drawText(ctx, part, textX, y + Math.round((height - 12) / 2), /^\d+$/.test(part) ? "#fde047" : "#ffffff", canvasFont);
+    ctx.font = canvasFont;
+    textX += ctx.measureText(part).width;
+  }
+  return width;
+}
+
 function chipRowsHeight(
   ctx: CanvasRenderingContext2D,
   texts: string[],
@@ -243,7 +267,9 @@ function measureJobCard(ctx: CanvasRenderingContext2D, job: Job, width: number):
   let height = CARD_PADDING;
 
   ctx.font = font(16, 600);
-  const titleHeight = job.priority ? 42 : 22;
+  // 22px title + 4px gap + 18px priority, with a little breathing room
+  // before the divider. This must stay in sync with drawJobCard below.
+  const titleHeight = job.priority ? 46 : 22;
   height += Math.max(titleHeight, 22) + CONTENT_GAP + 1;
 
   if (job.locations.length > 0) {
@@ -299,12 +325,31 @@ function drawJobCard(
   const levelWidth = chipWidth(ctx, levelText, font(12, 500), 8);
   drawChip(ctx, levelText, offsetX + width - CARD_PADDING - levelWidth, y, level, { height: 22 });
 
+  let titleX = x;
+  let titleMaxWidth = contentWidth - levelWidth - 12;
+  if (job.orderCode) {
+    const codeFont = font(12, 800);
+    ctx.font = codeFont;
+    const codeWidth = drawOrderCodeChip(ctx, job.orderCode, titleX, y, Math.max(60, titleMaxWidth * 0.45));
+    titleX += codeWidth + 8;
+    titleMaxWidth -= codeWidth + 8;
+  }
+
   ctx.font = font(16, 600);
-  const titleMaxWidth = contentWidth - levelWidth - 12;
-  drawText(ctx, truncateText(ctx, job.businessType || "Chưa rõ loại hình", titleMaxWidth), x, y, "#0f172a", font(16, 600));
+  drawText(
+    ctx,
+    truncateText(ctx, job.businessType || "Chưa rõ loại hình", Math.max(12, titleMaxWidth)),
+    titleX,
+    y,
+    "#0f172a",
+    font(16, 600)
+  );
   y += 22;
 
   if (job.priority) {
+    // Leave a visible gap below the order-code badge. Without this offset,
+    // its 22px height ended exactly where the priority status started.
+    y += 4;
     drawText(ctx, job.priority, x, y, priorityColor(job.priority), font(12, 500));
     y += 18;
   }

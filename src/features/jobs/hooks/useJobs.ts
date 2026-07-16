@@ -24,7 +24,9 @@ const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?forma
 // cached snapshot from localStorage instead of hitting the network again.
 // A tab that's already open never auto-refreshes itself mid-session; it
 // only picks up the new hour's data the next time it's reloaded.
-const CACHE_KEY = "job-dashboard-cache-v1";
+// v2 adds orderCode; changing the key prevents old cached jobs from hiding
+// the new badge until the next hourly refresh after a deployment.
+const CACHE_KEY = "job-dashboard-cache-v2";
 
 interface CachedPayload {
   hourKey: string;

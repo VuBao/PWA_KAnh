@@ -126,12 +126,33 @@ export function JobCard({ job, linksReady }: JobCardProps) {
             {/* Company name is intentionally NOT shown here — businessType is
                 used as the public-facing job title instead (see feature #5). */}
             <div className="min-w-0">
-              <h3
-                className="truncate font-semibold text-slate-900 leading-snug"
-                title={job.businessType || undefined}
-              >
-                {job.businessType || "Chưa rõ loại hình"}
-              </h3>
+              <div className="flex min-w-0 items-center gap-2">
+                {job.orderCode && (
+                  <span
+                    className="order-code-badge shrink-0 rounded-full bg-[#EF4444] px-2 py-0.5 text-xs font-bold leading-snug text-white shadow-sm"
+                    aria-label={`Mã đơn hàng: ${job.orderCode}`}
+                    title={`Mã: ${job.orderCode}`}
+                  >
+                    <span className="relative z-10" aria-hidden="true">
+                      {job.orderCode.split(/(\d+)/).map((part, index) =>
+                        /^\d+$/.test(part) ? (
+                          <span key={index} className="font-black text-yellow-300">
+                            {part}
+                          </span>
+                        ) : (
+                          part
+                        )
+                      )}
+                    </span>
+                  </span>
+                )}
+                <h3
+                  className="min-w-0 truncate font-semibold leading-snug text-slate-900"
+                  title={job.businessType || undefined}
+                >
+                  {job.businessType || "Chưa rõ loại hình"}
+                </h3>
+              </div>
               {job.priority && (
                 <p className={`text-xs font-medium mt-0.5 ${priorityColor(job.priority)}`}>
                   {job.priority}

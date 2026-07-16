@@ -5,3 +5,36 @@
 body {
   font-family: "Inter", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
 }
+
+/* A narrow highlight sweeps across the order code like a small Sale badge. */
+.order-code-badge {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.order-code-badge::after {
+  position: absolute;
+  inset: -45% auto -45% -55%;
+  width: 32%;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
+  transform: skewX(-20deg);
+  animation: order-code-shimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes order-code-shimmer {
+  0%, 55% {
+    left: -55%;
+  }
+
+  100% {
+    left: 125%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-code-badge::after {
+    animation: none;
+  }
+}

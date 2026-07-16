@@ -8,6 +8,7 @@ const baseJob: Job = {
   rowIndex: 4,
   status: "募集",
   priority: "🔴 急募",
+  orderCode: "JP 64",
   companyName: "Example Co",
   businessType: "レストラン",
   businessTypes: ["レストラン"],
@@ -39,4 +40,3 @@ describe("job link selection", () => {
     assert.equal(getReadyJobShareUrl(baseJob, true), baseJob.sheetRowUrl);
   });
 });
-

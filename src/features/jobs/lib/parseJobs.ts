@@ -7,6 +7,7 @@ import type { Job } from "../types/job";
 const HEADER_MAP: Record<string, string> = {
   募集状況: "status",
   優先度: "priority",
+  Mã: "orderCode",
   会社名: "companyName",
   経営形: "businessType", // NOTE: real sheet header is "経営形" (no 態), confirmed via console diagnostic
   募集人数: "positions",
@@ -137,6 +138,7 @@ export function parseJobsCsv(
       rowIndex: i,
       status: record.status ?? "",
       priority: record.priority ?? "",
+      orderCode: record.orderCode ?? "",
       companyName: record.companyName,
       businessType: record.businessType ?? "",
       businessTypes: splitBusinessTypes(record.businessType ?? ""),

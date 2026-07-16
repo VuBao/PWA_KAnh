@@ -94,3 +94,4 @@ Riêng Test env (`npm run dev:test`) tắt cache và bật auto-refresh theo `VI
 - `国外` → đổi thành **`技能2号`**, giá trị `あり`/`なし` (field `technicalSkill2` trong code)
 - Thêm cột **`優先度`** (3 trạng thái 🔴急募 / ⭐おすすめ / ⚪通常) → hiển thị ngay dưới title, đồng thời dùng để sort ưu tiên trong danh sách (sau khi đã ưu tiên status `募集`)
 - Cột `経営形態` thực ra tên thật trong sheet là **`経営形`** (không có 態) — đã map đúng
+- Cột **`Mã`** hiển thị thành badge đỏ trước `経営形`; parser map theo tên header nên việc chèn cột C không làm lệch các cột khác

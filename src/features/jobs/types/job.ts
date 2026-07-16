@@ -4,6 +4,7 @@ export interface Job {
   rowIndex: number; // 0-based row index in the raw sheet grid (internal use: matching hyperlinks)
   status: string; // 募集状況 (recruiting status, e.g. "募集" / "Stop")
   priority: string; // 優先度 — one of 🔴急募 / ⭐おすすめ / ⚪通常
+  orderCode: string; // Mã — public order/job code from column C (e.g. "JP 64")
   companyName: string; // 会社名 — kept for internal use only (Share link), never rendered in UI
   businessType: string; // 経営形 — raw text, kept as-is for display (e.g. "居酒屋・ラーメン")
   businessTypes: string[]; // same field, split into individual tags for filtering (e.g. ["居酒屋", "ラーメン"])
